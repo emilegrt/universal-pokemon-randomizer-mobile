@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="32" fill="#1a1a2e"/>
+  <circle cx="96" cy="96" r="70" fill="none" stroke="#e94560" stroke-width="10"/>
+  <line x1="26" y1="96" x2="166" y2="96" stroke="#e94560" stroke-width="10"/>
+  <circle cx="96" cy="96" r="22" fill="#1a1a2e" stroke="#e94560" stroke-width="8"/>
+  <circle cx="96" cy="96" r="10" fill="#e94560"/>
+  <text x="96" y="168" font-family="monospace" font-size="18" font-weight="bold" fill="#16213e" text-anchor="middle">RANDO</text>
+</svg>

@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Universal Pokémon Randomizer</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/styles.css?v=2">
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <svg width="36" height="36" viewBox="0 0 192 192" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="96" cy="96" r="80" fill="none" stroke="#e94560" stroke-width="10"/>
+    <line x1="16" y1="96" x2="176" y2="96" stroke="#e94560" stroke-width="10"/>
+    <circle cx="96" cy="96" r="24" fill="#1a1a2e" stroke="#e94560" stroke-width="8"/>
+    <circle cx="96" cy="96" r="10" fill="#e94560"/>
+  </svg>
+  <div>
+    <h1>Universal Pokémon Randomizer</h1>
+    <p>Gen 1–7 · Works offline · No install required</p>
+  </div>
+</header>
+
+<!-- ── ROM load bar ─────────────────────────────────────────────────────────── -->
+<div id="rom-bar">
+  <label for="rom-input">ROM file</label>
+  <input type="file" id="rom-input"
+    accept=".gb,.gbc,.gba,.nds,.cxi,.3ds,.cci,.cia"
+    style="display:none">
+  <button class="btn btn-secondary" onclick="document.getElementById('rom-input').click()">
+    Choose ROM…
+  </button>
+  <span id="rom-name">No file chosen</span>
+</div>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────────── -->
+<div id="main">
+
+  <!-- Sidebar tabs -->
+  <nav id="sidebar">
+    <button data-tab="general"    class="active">General</button>
+    <button data-tab="pokemon">Pokémon Traits</button>
+    <button data-tab="starters">Starters</button>
+    <button data-tab="movesets">Movesets</button>
+    <button data-tab="trainers">Trainers</button>
+    <button data-tab="wild">Wild Pokémon</button>
+    <button data-tab="static">Static &amp; Gifts</button>
+    <button data-tab="tms">TMs / HMs</button>
+    <button data-tab="tutors">Move Tutors</button>
+    <button data-tab="trades">In-Game Trades</button>
+    <button data-tab="items">Items</button>
+    <button data-tab="movedata">Move Data</button>
+    <button data-tab="misc">Misc. Tweaks</button>
+    <button data-tab="import">Import / Export</button>
+  </nav>
+
+  <div id="content">
+
+    <!-- ═══════════════ GENERAL ══════════════════════════════════════════════ -->
+    <div id="tab-general" class="tab-panel active">
+
+      <div class="section">
+        <div class="section-header">Global</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="raceMode">
+            Race Mode — prevents settings from being saved to the log
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="blockBrokenMoves">
+            Block broken moves (don't use certain OP moves in randomization)
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="limitPokemon">
+            Limit Pokémon to existing Pokémon in the game before National Dex
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Evolutions</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="changeImpossibleEvolutions">
+            Change impossible evolutions (trade, etc.) to level-up alternatives
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="makeEvolutionsEasier">
+            Make evolutions easier (lower required levels)
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="removeTimeBasedEvolutions">
+            Remove time-based evolution requirements
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Move Updates</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="updateMoves">
+            Update moves to their modern stats (power, accuracy, PP)
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="updateMovesLegacy">
+            Also apply Gen 1 legacy move updates
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Trainer Names</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeTrainerNames">
+            Randomize individual trainer names
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeTrainerClassNames">
+            Randomize trainer class names
+          </label>
+        </div>
+      </div>
+    </div><!-- /general -->
+
+    <!-- ═══════════════ POKÉMON TRAITS ═══════════════════════════════════════ -->
+    <div id="tab-pokemon" class="tab-panel">
+
+      <div class="section">
+        <div class="section-header">Base Statistics</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="baseStatisticsMod" value="UNCHANGED" data-setting="baseStatisticsMod" checked> Unchanged</label>
+            <label><input type="radio" name="baseStatisticsMod" value="SHUFFLE"   data-setting="baseStatisticsMod"> Shuffle stats between Pokémon</label>
+            <label><input type="radio" name="baseStatisticsMod" value="RANDOM"    data-setting="baseStatisticsMod"> Fully randomize base stats</label>
+          </div>
+          <label class="row indent">
+            <input type="checkbox" data-setting="standardizeEXPCurves">
+            Standardize EXP curves
+          </label>
+          <div class="field-row indent" id="exp-curve-options">
+            <label>Apply to:</label>
+            <select data-setting="expCurveMod">
+              <option value="LEGENDARIES">Legendaries only</option>
+              <option value="STRONG_LEGENDARIES">Strong legendaries</option>
+              <option value="ALL">All Pokémon</option>
+            </select>
+            <label>Curve:</label>
+            <select data-setting="selectedEXPCurve">
+              <option value="0">Medium Fast</option>
+              <option value="3">Medium Slow</option>
+              <option value="4">Fast</option>
+              <option value="5">Slow</option>
+            </select>
+          </div>
+          <label class="row indent">
+            <input type="checkbox" data-setting="baseStatsFollowEvolutions">
+            Base stats follow evolution chain
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="baseStatsFollowMegaEvolutions">
+            Base stats follow Mega evolutions
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="assignEvoStatsRandomly">
+            Assign evolution stat changes randomly
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="updateBaseStats">
+            Update base stats to a later generation
+          </label>
+          <div class="field-row indent">
+            <label>Update to Gen:</label>
+            <select data-setting="updateBaseStatsToGeneration">
+              <option value="0">Don't update</option>
+              <option value="6">Gen 6</option>
+              <option value="7">Gen 7</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Types</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="typesMod" value="UNCHANGED"               data-setting="typesMod" checked> Unchanged</label>
+            <label><input type="radio" name="typesMod" value="RANDOM_FOLLOW_EVOLUTIONS" data-setting="typesMod"> Randomize (evolutions keep type)</label>
+            <label><input type="radio" name="typesMod" value="COMPLETELY_RANDOM"        data-setting="typesMod"> Completely random</label>
+          </div>
+          <label class="row indent">
+            <input type="checkbox" data-setting="typesFollowMegaEvolutions">
+            Types follow Mega evolutions
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="dualTypeOnly">
+            Give all Pokémon a dual type
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Abilities</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="abilitiesMod" value="UNCHANGED"  data-setting="abilitiesMod" checked> Unchanged</label>
+            <label><input type="radio" name="abilitiesMod" value="RANDOMIZE"  data-setting="abilitiesMod"> Randomize abilities</label>
+          </div>
+          <label class="row indent">
+            <input type="checkbox" data-setting="allowWonderGuard">
+            Allow Wonder Guard as a random ability
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="abilitiesFollowEvolutions">
+            Abilities follow evolutions
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="abilitiesFollowMegaEvolutions">
+            Abilities follow Mega evolutions
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="banTrappingAbilities">
+            Ban trapping abilities (Arena Trap, Shadow Tag, etc.)
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="banNegativeAbilities">
+            Ban negative abilities (Slow Start, Truant, etc.)
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="banBadAbilities">
+            Ban bad abilities (Run Away, Honey Gather, etc.)
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="weighDuplicateAbilitiesTogether">
+            Weigh duplicate abilities together (treat slot 1 = slot 2 the same)
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="ensureTwoAbilities">
+            Ensure Pokémon have two distinct abilities
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Evolutions</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="evolutionsMod" value="UNCHANGED"         data-setting="evolutionsMod" checked> Unchanged</label>
+            <label><input type="radio" name="evolutionsMod" value="RANDOM"            data-setting="evolutionsMod"> Randomize evolutions</label>
+            <label><input type="radio" name="evolutionsMod" value="RANDOM_EVERY_LEVEL" data-setting="evolutionsMod"> Random evolution every level</label>
+          </div>
+          <label class="row indent">
+            <input type="checkbox" data-setting="evosSimilarStrength">
+            Similar strength evolutions
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="evosSameTyping">
+            Same type evolutions
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="evosMaxThreeStages">
+            Maximum three evolution stages
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="evosForceChange">
+            Force a change (don't allow same Pokémon)
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="evosAllowAltFormes">
+            Allow alternate formes to evolve
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="evolutionMovesForAll">
+            Give evolution moves to all Pokémon
+          </label>
+        </div>
+      </div>
+    </div><!-- /pokemon -->
+
+    <!-- ═══════════════ STARTERS ══════════════════════════════════════════════ -->
+    <div id="tab-starters" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Starter Pokémon</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="startersMod" value="UNCHANGED"                 data-setting="startersMod" checked> Unchanged</label>
+            <label><input type="radio" name="startersMod" value="CUSTOM"                    data-setting="startersMod"> Custom starters</label>
+            <label><input type="radio" name="startersMod" value="COMPLETELY_RANDOM"         data-setting="startersMod"> Completely random</label>
+            <label><input type="radio" name="startersMod" value="RANDOM_WITH_TWO_EVOLUTIONS" data-setting="startersMod"> Random with two evolutions</label>
+          </div>
+
+          <div class="custom-starters-row indent" style="display:none">
+            <div class="field-row">
+              <label>Starter 1 (Pokédex #):</label>
+              <input type="number" data-setting="customStarter1" min="1" max="807" value="1" style="width:70px">
+              <label>Starter 2:</label>
+              <input type="number" data-setting="customStarter2" min="1" max="807" value="4" style="width:70px">
+              <label>Starter 3:</label>
+              <input type="number" data-setting="customStarter3" min="1" max="807" value="7" style="width:70px">
+            </div>
+          </div>
+
+          <label class="row">
+            <input type="checkbox" data-setting="allowStarterAltFormes">
+            Allow alternate formes as starters
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeStartersHeldItems">
+            Randomize starter held items
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="banBadRandomStarterHeldItems">
+            Ban bad held items
+          </label>
+        </div>
+      </div>
+    </div><!-- /starters -->
+
+    <!-- ═══════════════ MOVESETS ══════════════════════════════════════════════ -->
+    <div id="tab-movesets" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Pokémon Movesets</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="movesetsMod" value="UNCHANGED"              data-setting="movesetsMod" checked> Unchanged</label>
+            <label><input type="radio" name="movesetsMod" value="RANDOM_PREFER_SAME_TYPE" data-setting="movesetsMod"> Random (prefer same type)</label>
+            <label><input type="radio" name="movesetsMod" value="COMPLETELY_RANDOM"       data-setting="movesetsMod"> Completely random</label>
+            <label><input type="radio" name="movesetsMod" value="METRONOME_ONLY"          data-setting="movesetsMod"> Metronome only</label>
+          </div>
+
+          <label class="row">
+            <input type="checkbox" data-setting="reorderDamagingMoves">
+            Reorder damaging moves for damage optimization
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="startWithGuaranteedMoves">
+            Start with guaranteed moves
+          </label>
+          <div class="field-row indent guaranteed-move-count-row" style="display:none">
+            <label>Guaranteed move count:</label>
+            <select data-setting="guaranteedMoveCount">
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Good Damaging Moves</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="movesetsForceGoodDamaging">
+            Force % of moves to be good damaging moves
+          </label>
+          <div class="range-row indent">
+            <input type="range" data-setting="movesetsGoodDamagingPercent"
+              min="0" max="100" value="0" data-unit="%">
+            <span class="range-val">0%</span>
+          </div>
+        </div>
+      </div>
+    </div><!-- /movesets -->
+
+    <!-- ═══════════════ TRAINERS ══════════════════════════════════════════════ -->
+    <div id="tab-trainers" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Trainer Pokémon</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="trainersMod" value="UNCHANGED"             data-setting="trainersMod" checked> Unchanged</label>
+            <label><input type="radio" name="trainersMod" value="RANDOM"                data-setting="trainersMod"> Random</label>
+            <label><input type="radio" name="trainersMod" value="DISTRIBUTED"           data-setting="trainersMod"> Distributed (spread across types)</label>
+            <label><input type="radio" name="trainersMod" value="MAINPLAYTHROUGH"       data-setting="trainersMod"> Main playthrough (no legendaries)</label>
+            <label><input type="radio" name="trainersMod" value="TYPE_THEMED"           data-setting="trainersMod"> Type themed</label>
+            <label><input type="radio" name="trainersMod" value="TYPE_THEMED_ELITE4_GYMS" data-setting="trainersMod"> Type themed (Elite 4 &amp; Gyms only)</label>
+          </div>
+
+          <label class="row">
+            <input type="checkbox" data-setting="trainersUsePokemonOfSimilarStrength">
+            Similar strength Pokémon
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="trainersMatchTypingDistribution">
+            Match type distribution
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="trainersBlockLegendaries">
+            Don't use legendaries
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="trainersBlockEarlyWonderGuard">
+            Block early Wonder Guard
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="allowTrainerAlternateFormes">
+            Allow alternate formes
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="swapTrainerMegaEvos">
+            Swap Mega Evolution held items between trainers
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="betterTrainerMovesets">
+            Better movesets for trainer Pokémon
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="rivalCarriesStarterThroughout">
+            Rival carries their starter throughout the game
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="doubleBattleMode">
+            Double battle mode
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="shinyChance">
+            Give trainer Pokémon a random shiny chance
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Additional Pokémon per Trainer</div>
+        <div class="section-body">
+          <div class="field-row">
+            <label>Boss trainers extra Pokémon:</label>
+            <select data-setting="additionalBossTrainerPokemon">
+              <option value="0">0 (off)</option>
+              <option value="1">+1</option><option value="2">+2</option>
+              <option value="3">+3</option><option value="4">+4</option>
+              <option value="5">+5</option><option value="6">+6</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label>Important trainers extra Pokémon:</label>
+            <select data-setting="additionalImportantTrainerPokemon">
+              <option value="0">0 (off)</option>
+              <option value="1">+1</option><option value="2">+2</option>
+              <option value="3">+3</option><option value="4">+4</option>
+              <option value="5">+5</option><option value="6">+6</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label>Regular trainers extra Pokémon:</label>
+            <select data-setting="additionalRegularTrainerPokemon">
+              <option value="0">0 (off)</option>
+              <option value="1">+1</option><option value="2">+2</option>
+              <option value="3">+3</option><option value="4">+4</option>
+              <option value="5">+5</option><option value="6">+6</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label>Elite Four unique Pokémon:</label>
+            <select data-setting="eliteFourUniquePokemonNumber">
+              <option value="0">Off</option>
+              <option value="1">1</option><option value="2">2</option>
+              <option value="3">3</option><option value="4">4</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Trainer Level Modifier</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="trainersLevelModified">
+            Modify trainer Pokémon levels
+          </label>
+          <div class="range-row indent">
+            <input type="range" data-setting="trainersLevelModifier"
+              min="-50" max="50" value="0" data-unit="">
+            <span class="range-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Force Fully Evolved</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="trainersForceFullyEvolved">
+            Force trainers to use fully evolved Pokémon after a level
+          </label>
+          <div class="field-row indent force-evolved-level-row" style="display:none">
+            <label>After level:</label>
+            <input type="number" data-setting="trainersForceFullyEvolvedLevel"
+              min="1" max="100" value="30" style="width:60px">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Trainer Held Items</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeHeldItemsForBossTrainers">
+            Randomize held items for boss trainers
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeHeldItemsForImportantTrainers">
+            Randomize held items for important trainers
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeHeldItemsForRegularTrainers">
+            Randomize held items for regular trainers
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="consumableItemsOnlyForTrainers">
+            Consumable items only
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="sensibleItemsOnlyForTrainers">
+            Sensible items only
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="highestLevelOnlyGetsItems">
+            Only highest-level Pokémon gets an item
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="guaranteeXItems">
+            Guarantee X items for boss trainers
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Aura</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="auraMod" value="UNCHANGED"     data-setting="auraMod" checked> No aura (unchanged)</label>
+            <label><input type="radio" name="auraMod" value="RANDOM"        data-setting="auraMod"> Random aura</label>
+            <label><input type="radio" name="auraMod" value="SAME_STRENGTH" data-setting="auraMod"> Same strength aura</label>
+          </div>
+        </div>
+      </div>
+    </div><!-- /trainers -->
+
+    <!-- ═══════════════ WILD POKÉMON ══════════════════════════════════════════ -->
+    <div id="tab-wild" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Wild Pokémon</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="wildPokemonMod" value="UNCHANGED"    data-setting="wildPokemonMod" checked> Unchanged</label>
+            <label><input type="radio" name="wildPokemonMod" value="RANDOM"       data-setting="wildPokemonMod"> Random encounters</label>
+            <label><input type="radio" name="wildPokemonMod" value="AREA_MAPPING" data-setting="wildPokemonMod"> Area-1-to-1 mapping</label>
+            <label><input type="radio" name="wildPokemonMod" value="GLOBAL_MAPPING" data-setting="wildPokemonMod"> Global-1-to-1 mapping</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Wild Pokémon Restriction</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="wildPokemonRestrictionMod" value="NONE"            data-setting="wildPokemonRestrictionMod" checked> None</label>
+            <label><input type="radio" name="wildPokemonRestrictionMod" value="SIMILAR_STRENGTH" data-setting="wildPokemonRestrictionMod"> Similar strength</label>
+            <label><input type="radio" name="wildPokemonRestrictionMod" value="CATCH_EM_ALL"     data-setting="wildPokemonRestrictionMod"> Catch 'em all mode</label>
+            <label><input type="radio" name="wildPokemonRestrictionMod" value="TYPE_THEME_AREAS" data-setting="wildPokemonRestrictionMod"> Type theme areas</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Wild Options</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="useTimeBasedEncounters">
+            Use time-based encounters (morning/day/night)
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="useMinimumCatchRate">
+            Use minimum catch rate
+          </label>
+          <div class="field-row indent">
+            <label>Minimum catch rate level:</label>
+            <select data-setting="minimumCatchRateLevel">
+              <option value="0">1 (hardest)</option>
+              <option value="1">2</option><option value="2">3</option>
+              <option value="3">4</option><option value="4">5</option>
+              <option value="5">6</option><option value="6">7 (easiest)</option>
+            </select>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="blockWildLegendaries">
+            Don't allow legendary Pokémon in the wild
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="allowWildAltFormes">
+            Allow alternate formes in the wild
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="balanceShakingGrass">
+            Balance shaking grass / rustling water encounters
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeWildPokemonHeldItems">
+            Randomize wild Pokémon held items
+          </label>
+          <label class="row indent">
+            <input type="checkbox" data-setting="banBadRandomWildPokemonHeldItems">
+            Ban bad held items
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Wild Level Modifier</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="wildLevelsModified">
+            Modify wild Pokémon levels
+          </label>
+          <div class="range-row indent">
+            <input type="range" data-setting="wildLevelModifier"
+              min="-50" max="50" value="0" data-unit="">
+            <span class="range-val">0</span>
+          </div>
+        </div>
+      </div>
+    </div><!-- /wild -->
+
+    <!-- ═══════════════ STATIC & GIFTS ════════════════════════════════════════ -->
+    <div id="tab-static" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Static Pokémon</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="staticPokemonMod" value="UNCHANGED"       data-setting="staticPokemonMod" checked> Unchanged</label>
+            <label><input type="radio" name="staticPokemonMod" value="RANDOM_MATCHING"  data-setting="staticPokemonMod"> Random matching (legendary↔legendary)</label>
+            <label><input type="radio" name="staticPokemonMod" value="COMPLETELY_RANDOM" data-setting="staticPokemonMod"> Completely random</label>
+            <label><input type="radio" name="staticPokemonMod" value="SIMILAR_STRENGTH" data-setting="staticPokemonMod"> Similar strength</label>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="limitMainGameLegendaries">
+            Limit main game legendaries
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="limit600">
+            Limit total base stats to 600
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="allowStaticAltFormes">
+            Allow alternate formes
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="swapStaticMegaEvos">
+            Swap Mega Evolution held items
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Static Level Modifier</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="staticLevelModified">
+            Modify static Pokémon levels
+          </label>
+          <div class="range-row indent">
+            <input type="range" data-setting="staticLevelModifier"
+              min="-50" max="50" value="0" data-unit="">
+            <span class="range-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Totem Pokémon (Gen 7)</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="totemPokemonMod" value="UNCHANGED"       data-setting="totemPokemonMod" checked> Unchanged</label>
+            <label><input type="radio" name="totemPokemonMod" value="RANDOM"          data-setting="totemPokemonMod"> Random</label>
+            <label><input type="radio" name="totemPokemonMod" value="SIMILAR_STRENGTH" data-setting="totemPokemonMod"> Similar strength</label>
+          </div>
+          <div class="radio-group" style="margin-top:8px">
+            <p style="font-size:0.8rem;color:var(--text-dim);margin-bottom:4px">Ally Pokémon:</p>
+            <label><input type="radio" name="allyPokemonMod" value="UNCHANGED"       data-setting="allyPokemonMod" checked> Unchanged</label>
+            <label><input type="radio" name="allyPokemonMod" value="RANDOM"          data-setting="allyPokemonMod"> Random</label>
+            <label><input type="radio" name="allyPokemonMod" value="SIMILAR_STRENGTH" data-setting="allyPokemonMod"> Similar strength</label>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeTotemHeldItems">
+            Randomize Totem held items
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="allowTotemAltFormes">
+            Allow alternate formes for Totems
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Totem Level Modifier</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="totemLevelsModified">
+            Modify Totem levels
+          </label>
+          <div class="range-row indent">
+            <input type="range" data-setting="totemLevelModifier"
+              min="-50" max="50" value="0" data-unit="">
+            <span class="range-val">0</span>
+          </div>
+        </div>
+      </div>
+    </div><!-- /static -->
+
+    <!-- ═══════════════ TMs / HMs ═════════════════════════════════════════════ -->
+    <div id="tab-tms" class="tab-panel">
+      <div class="section">
+        <div class="section-header">TM Moves</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="tmsMod" value="UNCHANGED" data-setting="tmsMod" checked> Unchanged</label>
+            <label><input type="radio" name="tmsMod" value="RANDOM"    data-setting="tmsMod"> Randomize TM moves</label>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="tmLevelUpMoveSanity">
+            Level-up move sanity (TMs must match learnable moves)
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="keepFieldMoveTMs">
+            Keep field moves as TMs (Cut, Flash, etc.)
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="tmsFollowEvolutions">
+            TM compatibility follows evolutions
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">TM / HM Compatibility</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="tmsHmsCompatibilityMod" value="UNCHANGED"       data-setting="tmsHmsCompatibilityMod" checked> Unchanged</label>
+            <label><input type="radio" name="tmsHmsCompatibilityMod" value="RANDOM_PREFER_TYPE" data-setting="tmsHmsCompatibilityMod"> Random (prefer same type)</label>
+            <label><input type="radio" name="tmsHmsCompatibilityMod" value="COMPLETELY_RANDOM" data-setting="tmsHmsCompatibilityMod"> Completely random</label>
+            <label><input type="radio" name="tmsHmsCompatibilityMod" value="FULL"             data-setting="tmsHmsCompatibilityMod"> Full compatibility</label>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="fullHMCompat">
+            Full HM compatibility for all Pokémon
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Good Damaging Moves</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="tmsForceGoodDamaging">
+            Force % of TMs to be good damaging moves
+          </label>
+          <div class="range-row indent">
+            <input type="range" data-setting="tmsGoodDamagingPercent"
+              min="0" max="100" value="0" data-unit="%">
+            <span class="range-val">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Broken Move Blocking</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="blockBrokenTMMoves">
+            Block broken moves from being TMs
+          </label>
+        </div>
+      </div>
+    </div><!-- /tms -->
+
+    <!-- ═══════════════ MOVE TUTORS ═══════════════════════════════════════════ -->
+    <div id="tab-tutors" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Tutor Moves</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="moveTutorMovesMod" value="UNCHANGED" data-setting="moveTutorMovesMod" checked> Unchanged</label>
+            <label><input type="radio" name="moveTutorMovesMod" value="RANDOM"    data-setting="moveTutorMovesMod"> Randomize tutor moves</label>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="tutorLevelUpMoveSanity">
+            Level-up move sanity
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="keepFieldMoveTutors">
+            Keep field moves as tutor moves
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="tutorFollowEvolutions">
+            Tutor compatibility follows evolutions
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Tutor Compatibility</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="moveTutorsCompatibilityMod" value="UNCHANGED"       data-setting="moveTutorsCompatibilityMod" checked> Unchanged</label>
+            <label><input type="radio" name="moveTutorsCompatibilityMod" value="RANDOM_PREFER_TYPE" data-setting="moveTutorsCompatibilityMod"> Random (prefer same type)</label>
+            <label><input type="radio" name="moveTutorsCompatibilityMod" value="COMPLETELY_RANDOM" data-setting="moveTutorsCompatibilityMod"> Completely random</label>
+            <label><input type="radio" name="moveTutorsCompatibilityMod" value="FULL"             data-setting="moveTutorsCompatibilityMod"> Full compatibility</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Good Damaging Moves</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="tutorsForceGoodDamaging">
+            Force % of tutor moves to be good damaging moves
+          </label>
+          <div class="range-row indent">
+            <input type="range" data-setting="tutorsGoodDamagingPercent"
+              min="0" max="100" value="0" data-unit="%">
+            <span class="range-val">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Broken Move Blocking</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="blockBrokenTutorMoves">
+            Block broken moves from being tutor moves
+          </label>
+        </div>
+      </div>
+    </div><!-- /tutors -->
+
+    <!-- ═══════════════ IN-GAME TRADES ════════════════════════════════════════ -->
+    <div id="tab-trades" class="tab-panel">
+      <div class="section">
+        <div class="section-header">In-Game Trades</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="inGameTradesMod" value="UNCHANGED"                 data-setting="inGameTradesMod" checked> Unchanged</label>
+            <label><input type="radio" name="inGameTradesMod" value="RANDOMIZE_GIVEN"           data-setting="inGameTradesMod"> Randomize given Pokémon</label>
+            <label><input type="radio" name="inGameTradesMod" value="RANDOMIZE_GIVEN_AND_REQUESTED" data-setting="inGameTradesMod"> Randomize given &amp; requested Pokémon</label>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeInGameTradesNicknames">
+            Randomize nicknames
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeInGameTradesOTs">
+            Randomize OT names
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeInGameTradesIVs">
+            Randomize IVs
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeInGameTradesItems">
+            Randomize held items
+          </label>
+        </div>
+      </div>
+    </div><!-- /trades -->
+
+    <!-- ═══════════════ ITEMS ══════════════════════════════════════════════════ -->
+    <div id="tab-items" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Field Items</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="fieldItemsMod" value="UNCHANGED"   data-setting="fieldItemsMod" checked> Unchanged</label>
+            <label><input type="radio" name="fieldItemsMod" value="SHUFFLE"     data-setting="fieldItemsMod"> Shuffle field items</label>
+            <label><input type="radio" name="fieldItemsMod" value="RANDOM"      data-setting="fieldItemsMod"> Randomize field items</label>
+            <label><input type="radio" name="fieldItemsMod" value="RANDOM_EVEN" data-setting="fieldItemsMod"> Randomize (even distribution)</label>
+          </div>
+          <label class="row indent">
+            <input type="checkbox" data-setting="banBadRandomFieldItems">
+            Ban bad items
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Shop Items</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="shopItemsMod" value="UNCHANGED" data-setting="shopItemsMod" checked> Unchanged</label>
+            <label><input type="radio" name="shopItemsMod" value="SHUFFLE"   data-setting="shopItemsMod"> Shuffle shop items</label>
+            <label><input type="radio" name="shopItemsMod" value="RANDOM"    data-setting="shopItemsMod"> Randomize shop items</label>
+          </div>
+          <label class="row">
+            <input type="checkbox" data-setting="banBadRandomShopItems">
+            Ban bad items
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="banRegularShopItems">
+            Ban regular Poké Balls, Potions, etc. from random pool
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="banOPShopItems">
+            Ban overpowered items (Master Ball, Sacred Ash, etc.)
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="balanceShopPrices">
+            Balance shop prices
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="guaranteeEvolutionItems">
+            Guarantee evolution items are available in shops
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Pickup Items</div>
+        <div class="section-body">
+          <div class="radio-group">
+            <label><input type="radio" name="pickupItemsMod" value="UNCHANGED" data-setting="pickupItemsMod" checked> Unchanged</label>
+            <label><input type="radio" name="pickupItemsMod" value="RANDOM"    data-setting="pickupItemsMod"> Randomize Pickup table</label>
+          </div>
+          <label class="row indent">
+            <input type="checkbox" data-setting="banBadRandomPickupItems">
+            Ban bad items from Pickup
+          </label>
+        </div>
+      </div>
+    </div><!-- /items -->
+
+    <!-- ═══════════════ MOVE DATA ══════════════════════════════════════════════ -->
+    <div id="tab-movedata" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Move Statistics</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeMovePowers">
+            Randomize move power
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeMoveAccuracies">
+            Randomize move accuracy
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeMovePPs">
+            Randomize move PP
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeMoveTypes">
+            Randomize move types
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="randomizeMoveCategory">
+            Randomize move category (physical / special)
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Move Updates</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="updateMoves">
+            Update moves to modern stats
+          </label>
+          <div class="field-row indent">
+            <label>Update to Gen:</label>
+            <select data-setting="updateMovesToGeneration">
+              <option value="0">Don't update</option>
+              <option value="6">Gen 6</option>
+              <option value="7">Gen 7</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Broken Move Blocking</div>
+        <div class="section-body">
+          <label class="row">
+            <input type="checkbox" data-setting="blockBrokenMovesetMoves">
+            Block broken moves from movesets
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="blockBrokenTMMoves">
+            Block broken moves from TMs
+          </label>
+          <label class="row">
+            <input type="checkbox" data-setting="blockBrokenTutorMoves">
+            Block broken moves from tutors
+          </label>
+        </div>
+      </div>
+    </div><!-- /movedata -->
+
+    <!-- ═══════════════ MISC TWEAKS ═══════════════════════════════════════════ -->
+    <div id="tab-misc" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Miscellaneous Tweaks</div>
+        <div class="section-body">
+          <div class="tweaks-grid" id="tweaks-grid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div><!-- /misc -->
+
+    <!-- ═══════════════ IMPORT / EXPORT ═══════════════════════════════════════ -->
+    <div id="tab-import" class="tab-panel">
+      <div class="section">
+        <div class="section-header">Settings String</div>
+        <div class="section-body">
+          <p style="font-size:0.83rem;color:var(--text-dim);margin-bottom:8px">
+            Paste a settings string exported from the desktop randomizer, or export the
+            current UI settings to use in the desktop app. The settings string is the
+            base64-encoded block shown in the randomizer's "Import/Export Settings" dialog.
+          </p>
+          <textarea id="settings-string-area" placeholder="Paste settings string here…"></textarea>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <button class="btn btn-secondary" id="import-settings-btn">Use this string</button>
+            <button class="btn btn-secondary" id="export-settings-btn">Export current settings</button>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text-dim);margin-top:8px">
+            When a settings string is present, it will be used for randomization instead of the UI settings.
+            Clear the field to use the UI settings instead.
+          </p>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">About</div>
+        <div class="section-body">
+          <p style="font-size:0.83rem;color:var(--text-dim);line-height:1.6">
+            This web app runs the <strong>Universal Pokémon Randomizer ZX</strong>
+            (by Ajarmar, based on Dabomstew's original) directly in your browser using
+            <a href="https://cheerpj.com" style="color:var(--accent)" target="_blank">CheerpJ</a>
+            — a WebAssembly-based Java runtime. No data leaves your device.
+            <br><br>
+            Supports: Gen 1–5 (.gb, .gbc, .gba, .nds) and Gen 6–7 (.cxi, .3ds, .cci, .cia).
+            <br>
+            3DS ROMs must be fully decrypted before use.
+            <br><br>
+            <strong>Offline use:</strong> After your first visit, add this page to your
+            home screen (Safari → Share → Add to Home Screen). All assets are cached locally.
+          </p>
+        </div>
+      </div>
+    </div><!-- /import -->
+
+  </div><!-- #content -->
+</div><!-- #main -->
+
+<!-- ── Action bar ─────────────────────────────────────────────────────────── -->
+<div id="action-bar">
+  <div id="seed-row">
+    <label for="seed-input">Seed:</label>
+    <input type="text" id="seed-input" placeholder="(random)">
+  </div>
+  <button class="btn btn-primary" id="randomize-btn">Randomize!</button>
+  <a class="btn btn-success" id="download-btn" href="#" download>Download ROM</a>
+</div>
+
+<!-- ── Status bar ─────────────────────────────────────────────────────────── -->
+<div id="status-bar">Load a ROM file to begin.</div>
+
+<script>
+// Populate misc tweaks grid before module loads
+const MISC_TWEAKS_STATIC = [
+  [0,'BW EXP Patch','All Pokémon give EXP when caught (Gen 5 style)'],
+  [1,'Nerf X Accuracy','X Accuracy raises accuracy by 1 stage instead of guaranteeing hits'],
+  [2,'Fix Crit Rate','Fix crit rate — high-crit moves no longer guarantee crits'],
+  [3,'Fastest Text','Set text speed to instant'],
+  [4,'Running Shoes Indoors','Allow running indoors'],
+  [5,'Randomize PC Potion','Randomize the Potion given in the PC at game start'],
+  [6,'Allow Pikachu Evolution','Allow Pikachu to evolve into Raichu in Yellow'],
+  [7,'National Dex at Start','Give the National Dex at the start of the game'],
+  [8,'Update Type Effectiveness','Update type chart to Gen 6 standard (adds Fairy, adjusts Ghost/Dark)'],
+  [9,'Force Challenge Mode','Force Challenge Mode (B2W2)'],
+  [10,'Lowercase Pokémon Names','Change Pokémon names to lowercase'],
+  [11,'Randomize Catching Tutorial','Randomize the Pokémon used in the catching tutorial'],
+  [12,'Ban Lucky Egg','Remove Lucky Eggs from wild Pokémon held items'],
+  [13,'No Free Lucky Egg','Remove the free Lucky Egg given by the professor'],
+  [14,'Ban Big Maniac Items','Remove Leftovers, Shell Bell, and Lucky Egg from Pickup'],
+  [15,'SOS Battles for All','Allow all wild Pokémon to call for SOS help (Gen 7)'],
+  [16,'Balance Static Levels','Balance static Pokémon levels to story progression'],
+  [17,'Retain Alt Formes','Keep randomized alt formes in-game'],
+  [18,'Run Without Running Shoes','Allow running without Running Shoes'],
+  [19,'Faster HP & EXP Bars','Speed up HP and EXP bar animations'],
+  [20,'Fast Distortion World','Speed up the Distortion World (Platinum)'],
+  [21,'Update Rotom Forme Typing','Correct Rotom forme typings (Gen 5+)'],
+  [22,'Disable Low HP Music','Remove the low HP beeping music'],
+];
+const grid = document.getElementById('tweaks-grid');
+MISC_TWEAKS_STATIC.forEach(([b, label, desc]) => {
+  const item = document.createElement('div');
+  item.className = 'tweak-item';
+  item.innerHTML = `
+    <input type="checkbox" id="tweak-${b}" data-tweak-bit="${b}">
+    <div>
+      <label for="tweak-${b}">${label}</label>
+      <div class="tweak-desc">${desc}</div>
+    </div>`;
+  grid.appendChild(item);
+});
+</script>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

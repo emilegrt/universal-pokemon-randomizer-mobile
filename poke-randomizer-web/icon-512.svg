@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="80" fill="#1a1a2e"/>
+  <circle cx="256" cy="240" r="180" fill="none" stroke="#e94560" stroke-width="24"/>
+  <line x1="76" y1="240" x2="436" y2="240" stroke="#e94560" stroke-width="24"/>
+  <circle cx="256" cy="240" r="56" fill="#1a1a2e" stroke="#e94560" stroke-width="20"/>
+  <circle cx="256" cy="240" r="26" fill="#e94560"/>
+  <text x="256" y="460" font-family="monospace" font-size="52" font-weight="bold" fill="#e94560" text-anchor="middle">RANDOMIZER</text>
+</svg>
