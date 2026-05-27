@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(cd /tmp/jar_extract && ls -lh com/dabomstew/pkrandom/config/ | head -20)"
-    ]
-  }
-}
