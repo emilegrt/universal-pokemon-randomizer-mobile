@@ -2,7 +2,7 @@
   "name": "Universal Pokémon Randomizer",
   "short_name": "PkmnRandomizer",
   "description": "Randomize Pokémon ROMs (Gen 1-7) on your device, fully offline.",
-  "start_url": "/",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#1a1a2e",
   "theme_color": "#e94560",
@@ -17,5 +17,6 @@
       "sizes": "512x512",
       "type": "image/svg+xml"
     }
-  ]
+  ],
+  "scope": "./"
 }
