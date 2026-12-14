@@ -1,11 +1,13 @@
 import { buildSettingsFile, buildSettingsFileFromString, DEFAULT_SETTINGS, MISC_TWEAKS } from './settings-builder.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let romBuffer = null;
+let selectedRom = null;
+let runtimePromise = null;
+let downloadUrl = null;
 let romFileName = '';
 let cheerpjReady = false;
 let cheerpjInitializing = false;
-let settings = structuredClone(DEFAULT_SETTINGS);
+let settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const romInput    = document.getElementById('rom-input');
@@ -18,9 +20,8 @@ const seedInput   = document.getElementById('seed-input');
 // ── Status helpers ────────────────────────────────────────────────────────────
 function setStatus(msg, type = '') {
   statusBar.className = type;
-  statusBar.innerHTML = type === 'busy'
-    ? `<span class="spinner"></span>${msg}`
-    : msg;
+  statusBar.textContent = msg;
+  if (type === 'busy') { const spinner = document.createElement('span'); spinner.className = 'spinner'; statusBar.prepend(spinner); }
 }
 
 // ── Tab navigation ────────────────────────────────────────────────────────────
@@ -33,83 +34,50 @@ document.querySelectorAll('#sidebar button[data-tab]').forEach(btn => {
   });
 });
 
-// ── ROM file loading ──────────────────────────────────────────────────────────
-romInput.addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  romBuffer = await file.arrayBuffer();
-  romFileName = file.name;
-  romName.textContent = file.name;
-  romName.classList.add('loaded');
-  setStatus(`ROM loaded: ${file.name} (${(romBuffer.byteLength / 1024 / 1024).toFixed(2)} MB)`);
+// Native file selection: do not allocate the entire ROM until randomization.
+const allowedExtensions = ['gb','sgb','gbc','gba','nds','cxi','3ds','cci','cia'];
+romInput.addEventListener('change', () => {
+  selectedRom = null;
+  randomizeBtn.disabled = true;
+  downloadBtn.style.display = 'none';
+  if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
+  const file = romInput.files?.[0];
+  romName.textContent = file ? file.name : 'No file chosen';
+  romName.classList.toggle('loaded', Boolean(file));
+  if (!file) { setStatus('Choose a ROM file to begin.'); return; }
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!allowedExtensions.includes(ext) || !file.size) {
+    setStatus('Choose a non-empty, extracted ROM (.3ds, .cxi, .cci, .cia, .nds, .gba, .gbc, .gb).', 'error');
+    return;
+  }
+  selectedRom = file;
   randomizeBtn.disabled = false;
-
-  // Start warming up CheerpJ in the background
-  if (!cheerpjReady && !cheerpjInitializing) warmupCheerpJ();
+  setStatus('ROM selected: ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB). Choose settings, then Randomize!', 'ok');
 });
 
-// ── CheerpJ init ──────────────────────────────────────────────────────────────
+// Use CheerpJ's documented browser API rather than assuming /files is OPFS.
 async function warmupCheerpJ() {
-  cheerpjInitializing = true;
-  setStatus('Loading Java runtime (first load may take a minute)…', 'busy');
-  try {
-    const { cheerpjInit } = await import('https://cjrtnc.leaningtech.com/3.0/cj3loader.mjs');
-    await cheerpjInit({ version: 8 });
+  if (runtimePromise) return runtimePromise;
+  runtimePromise = (async () => {
+    setStatus('Loading Java runtime…', 'busy');
+    if (typeof window.cheerpjInit !== 'function') {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cjrtnc.leaningtech.com/5.0/loader.js';
+        script.onload = resolve;
+        script.onerror = () => { script.remove(); reject(new Error('Could not download Java runtime. Check your connection.')); };
+        document.head.appendChild(script);
+      });
+    }
+    await window.cheerpjInit({version: 8});
+    if (typeof window.cheerpOSAddStringFile !== 'function' || typeof window.cjFileBlob !== 'function') throw new Error('Java filesystem API unavailable.');
     cheerpjReady = true;
-    setStatus('Java runtime ready.', 'ok');
-  } catch (err) {
-    setStatus('Failed to load Java runtime: ' + err.message, 'error');
-    cheerpjInitializing = false;
-  }
+  })();
+  try { await runtimePromise; } catch (err) { runtimePromise = null; throw err; }
 }
-
-// ── File I/O helpers (CheerpJ uses /files/ backed by OPFS in v3) ──────────────
-async function writeToVFS(filename, data) {
-  // Write to the browser's Origin Private File System.
-  // CheerpJ v3 maps its /files/ virtual path to the OPFS root.
-  const root = await navigator.storage.getDirectory();
-  const fh = await root.getFileHandle(filename, { create: true });
-  const w  = await fh.createWritable();
-  await w.write(data instanceof Uint8Array ? data : new Uint8Array(data));
-  await w.close();
-
-  // Also store in SW cache so /vfs/<filename> requests are served
-  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-    const cache = await caches.open('poke-randomizer-v1');
-    await cache.put(
-      '/vfs/' + filename,
-      new Response(data, { headers: { 'Content-Type': 'application/octet-stream' } })
-    );
-  }
-}
-
-async function readFromVFS(filename) {
-  // Try OPFS paths in order of likelihood for CheerpJ v3
-  const root = await navigator.storage.getDirectory();
-  const candidates = [
-    async () => { const fh = await root.getFileHandle(filename); return fh.getFile(); },
-    async () => {
-      const d = await root.getDirectoryHandle('files');
-      return (await d.getFileHandle(filename)).getFile();
-    },
-    async () => {
-      const d  = await root.getDirectoryHandle('cheerpjfs');
-      const d2 = await d.getDirectoryHandle('files');
-      return (await d2.getFileHandle(filename)).getFile();
-    },
-  ];
-  for (const fn of candidates) {
-    try { return await (await fn()).arrayBuffer(); } catch { /* try next */ }
-  }
-  throw new Error(
-    'Could not read output from virtual filesystem. ' +
-    'Check browser console for errors. The output may have been written to a different OPFS path.'
-  );
-}
-
 // ── Settings collection from UI ───────────────────────────────────────────────
 function collectSettings() {
-  const s = structuredClone(DEFAULT_SETTINGS);
+  const s = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
   document.querySelectorAll('[data-setting]').forEach(el => {
     const key = el.dataset.setting;
     if (el.type === 'checkbox') s[key] = el.checked;
@@ -141,70 +109,50 @@ document.getElementById('import-settings-btn')?.addEventListener('click', () => 
   setStatus('Settings string imported. UI reflects binary encoding only — individual checkboxes not updated.', 'ok');
 });
 
-// ── Randomize ─────────────────────────────────────────────────────────────────
+// Randomize using the real input extension and a CXI output for 3DS games.
 randomizeBtn.addEventListener('click', async () => {
-  if (!romBuffer) { setStatus('Please load a ROM file first.', 'error'); return; }
-
-  // Ensure CheerpJ is loaded
-  if (!cheerpjReady) {
-    await warmupCheerpJ();
-    if (!cheerpjReady) return;
-  }
-
+  if (!selectedRom) { setStatus('Choose a ROM first.', 'error'); return; }
+  const file = selectedRom;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const outExt = ['3ds','cci','cia','cxi'].includes(ext) ? 'cxi' : ext;
+  const runId = Date.now().toString(36);
+  const input = '/str/input-' + runId + '.' + ext;
+  const config = '/str/settings-' + runId + '.rnqs';
+  const output = '/files/output-' + runId + '.' + outExt;
   randomizeBtn.disabled = true;
+  romInput.disabled = true;
   downloadBtn.style.display = 'none';
-  setStatus('Writing input files…', 'busy');
-
+  if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
   try {
-    // Determine settings file bytes
     const importedStr = document.getElementById('settings-string-area')?.value.trim();
-    const settingsBytes = importedStr
-      ? buildSettingsFileFromString(importedStr)
-      : buildSettingsFile(collectSettings());
-
-    // Write ROM and settings to OPFS (CheerpJ /files/)
-    await writeToVFS('input.rom', new Uint8Array(romBuffer));
-    await writeToVFS('settings.rnqs', settingsBytes);
-
-    setStatus('Randomizing… (this may take up to 30 seconds)', 'busy');
-
-    const { cheerpjRunJar } = await import('https://cjrtnc.leaningtech.com/3.0/cj3loader.mjs');
-
-    // Build args: cli -s /files/settings.rnqs -i /files/input.rom -o /files/output.rom [-l]
-    const args = [
-      'cli',
-      '-s', '/files/settings.rnqs',
-      '-i', '/files/input.rom',
-      '-o', '/files/output.rom',
-    ];
-    const seed = seedInput.value.trim();
-    if (seed) args.push('--seed', seed);
-
-    const exitCode = await cheerpjRunJar('/app/PokeRandoZX.jar', ...args);
-
-    if (exitCode !== 0) {
-      setStatus(`Randomizer exited with code ${exitCode}. Check that your ROM is supported and fully decrypted.`, 'error');
-      randomizeBtn.disabled = false;
-      return;
-    }
-
-    setStatus('Reading output…', 'busy');
-    const outputBuffer = await readFromVFS('output.rom');
-
-    const ext = romFileName.split('.').pop();
-    const outName = romFileName.replace(/\.[^.]+$/, '') + '_randomized.' + ext;
-
-    const blob = new Blob([outputBuffer], { type: 'application/octet-stream' });
-    const url  = URL.createObjectURL(blob);
-    downloadBtn.href = url;
+    const settingsBytes = importedStr ? buildSettingsFileFromString(importedStr) : buildSettingsFile(collectSettings());
+    await warmupCheerpJ();
+    setStatus('Reading ROM into memory. Large 3DS files may exceed iPhone memory limits…', 'busy');
+    window.cheerpOSAddStringFile(input, new Uint8Array(await file.arrayBuffer()));
+    window.cheerpOSAddStringFile(config, new Uint8Array(settingsBytes));
+    const jarPath = '/app' + new URL('./PokeRandoZX.jar', import.meta.url).pathname;
+    setStatus('Randomizing ROM…', 'busy');
+    const exitCode = await window.cheerpjRunJar(jarPath, 'cli', '-s', config, '-i', input, '-o', output);
+    if (exitCode !== 0) throw new Error('Randomizer exited with code ' + exitCode + '. Check that your ROM is fully decrypted and settings are supported.');
+    setStatus('Preparing download…', 'busy');
+    const blob = await window.cjFileBlob(output);
+    if (!blob || !blob.size) throw new Error('No output ROM was generated.');
+    const outName = file.name.replace(/\.[^.]+$/, '') + '_randomized.' + outExt;
+    downloadUrl = URL.createObjectURL(blob);
+    downloadBtn.href = downloadUrl;
     downloadBtn.download = outName;
-    downloadBtn.style.display = '';
-    setStatus(`Done! "${outName}" is ready to download.`, 'ok');
+    downloadBtn.style.display = 'inline-flex';
+    setStatus('Done! ' + outName + ' is ready to download.', 'ok');
   } catch (err) {
-    setStatus('Error: ' + err.message, 'error');
+    setStatus('Error: ' + (err?.message || String(err)), 'error');
     console.error(err);
   } finally {
-    randomizeBtn.disabled = false;
+    if (typeof window.cheerpOSRemoveStringFile === 'function') {
+      try { window.cheerpOSRemoveStringFile(input); } catch {}
+      try { window.cheerpOSRemoveStringFile(config); } catch {}
+    }
+    randomizeBtn.disabled = !selectedRom;
+    romInput.disabled = false;
   }
 });
 
@@ -249,11 +197,12 @@ document.querySelector('[data-setting="trainersForceFullyEvolved"]')?.addEventLi
 
 // ── Service worker registration ───────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/service-worker.js').catch(console.warn);
+  navigator.serviceWorker.register('./service-worker.js').catch(console.warn);
 }
 
 // ── Initial state ─────────────────────────────────────────────────────────────
-setStatus('Load a ROM file to begin.');
+setStatus('Choose a ROM file to begin.');
+if (seedInput) { seedInput.disabled = true; seedInput.placeholder = 'Random (CLI)'; seedInput.title = 'Custom seed is not supported by this CLI.'; }
 randomizeBtn.disabled = true;
 toggle('.custom-starters-row', false);
 toggle('.guaranteed-move-count-row', false);
