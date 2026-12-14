@@ -1,0 +1,6 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test ROM iOS</title><style>body{font:17px system-ui;margin:24px;line-height:1.5}input,button{font:inherit;max-width:100%}#status{overflow-wrap:anywhere}</style><h1>Test ROM iOS</h1><p>Cette page ne charge ni Java ni le Randomizer. Le fichier reste sur votre appareil.</p><input type="file" id="rom"><p id="status" aria-live="polite">Aucun fichier sélectionné.</p><button id="probe" disabled>Lire seulement 1 Kio</button><p id="result"></p><script>
+const input=document.getElementById('rom'),status=document.getElementById('status'),probe=document.getElementById('probe'),result=document.getElementById('result');
+let file=null;
+input.addEventListener('change',()=>{file=input.files[0]||null;probe.disabled=!file;result.textContent='';status.textContent=file?file.name+' — '+(file.size/1048576).toFixed(1)+' Mio. Sélection réussie (sans lecture du contenu).':'Aucun fichier sélectionné.';});
+probe.addEventListener('click',async()=>{if(!file)return;try{const b=await file.slice(0,1024).arrayBuffer();result.textContent='Lecture réussie : '+b.byteLength+' octets.';}catch(e){result.textContent='Erreur : '+e.message;}});
+</script></html>
