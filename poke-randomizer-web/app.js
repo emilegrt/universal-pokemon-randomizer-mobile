@@ -3,6 +3,10 @@ import { buildSettingsFile, buildSettingsFileFromString, DEFAULT_SETTINGS, MISC_
 // ── State ─────────────────────────────────────────────────────────────────────
 let selectedRom = null;
 let runtimePromise = null;
+let javaLib = null;
+const STAGE_KEY = 'pokerando-v4-stage';
+function markStage(stage) { try { localStorage.setItem(STAGE_KEY,stage); } catch {} }
+function clearStage() { try { localStorage.removeItem(STAGE_KEY); } catch {} }
 let downloadUrl = null;
 let romFileName = '';
 let cheerpjReady = false;
@@ -70,7 +74,10 @@ async function warmupCheerpJ() {
       });
     }
     await window.cheerpjInit({version: 8});
-    if (typeof window.cheerpOSAddStringFile !== 'function' || typeof window.cjFileBlob !== 'function') throw new Error('Java filesystem API unavailable.');
+    if (typeof window.cheerpjRunLibrary !== 'function' || typeof window.cjFileBlob !== 'function') throw new Error('Java filesystem API unavailable.');
+    markStage('Loading Randomizer library');
+    const jarPath = '/app' + new URL('./PokeRandoZX.jar', import.meta.url).pathname;
+    javaLib = await window.cheerpjRunLibrary(jarPath);
     cheerpjReady = true;
   })();
   try { await runtimePromise; } catch (err) { runtimePromise = null; throw err; }
@@ -109,15 +116,47 @@ document.getElementById('import-settings-btn')?.addEventListener('click', () => 
   setStatus('Settings string imported. UI reflects binary encoding only — individual checkboxes not updated.', 'ok');
 });
 
-// Randomize using the real input extension and a CXI output for 3DS games.
+// Store input in persistent Java filesystem in small chunks, not /str memory.
+async function writeBlobInChunks(blob, path, progress) {
+  const FileOutputStream = await javaLib.java.io.FileOutputStream;
+  const stream = await new FileOutputStream(path);
+  const chunkSize = 2 * 1024 * 1024;
+  try {
+    for (let offset = 0; offset < blob.size; offset += chunkSize) {
+      const bytes = new Int8Array(await blob.slice(offset, offset + chunkSize).arrayBuffer());
+      await stream.write(bytes, 0, bytes.length);
+      if (progress) progress(Math.min(offset + bytes.length, blob.size));
+    }
+    await stream.flush();
+  } finally {
+    await stream.close();
+  }
+}
+async function deleteJavaFile(path) {
+  if (!javaLib) return;
+  try {
+    const File = await javaLib.java.io.File;
+    const f = await new File(path);
+    await f.delete();
+  } catch {}
+}
+async function invokeRandomizer(args) {
+  const Class = await javaLib.java.lang.Class;
+  const ArrayClass = await javaLib.java.lang.reflect.Array;
+  const Cli = await javaLib.com.dabomstew.pkrandom.cli.CliRandomizer;
+  const stringClass = await Class.forName('java.lang.String');
+  const javaArgs = await ArrayClass.newInstance(stringClass, args.length);
+  for (let i = 0; i < args.length; i++) await ArrayClass.set(javaArgs, i, args[i]);
+  return await Cli.invoke(javaArgs);
+}
 randomizeBtn.addEventListener('click', async () => {
   if (!selectedRom) { setStatus('Choose a ROM first.', 'error'); return; }
   const file = selectedRom;
   const ext = file.name.split('.').pop().toLowerCase();
   const outExt = ['3ds','cci','cia','cxi'].includes(ext) ? 'cxi' : ext;
   const runId = Date.now().toString(36);
-  const input = '/str/input-' + runId + '.' + ext;
-  const config = '/str/settings-' + runId + '.rnqs';
+  const input = '/files/input-' + runId + '.' + ext;
+  const config = '/files/settings-' + runId + '.rnqs';
   const output = '/files/output-' + runId + '.' + outExt;
   randomizeBtn.disabled = true;
   romInput.disabled = true;
@@ -126,14 +165,26 @@ randomizeBtn.addEventListener('click', async () => {
   try {
     const importedStr = document.getElementById('settings-string-area')?.value.trim();
     const settingsBytes = importedStr ? buildSettingsFileFromString(importedStr) : buildSettingsFile(collectSettings());
+    markStage('Initializing Java');
     await warmupCheerpJ();
-    setStatus('Reading ROM into memory. Large 3DS files may exceed iPhone memory limits…', 'busy');
-    window.cheerpOSAddStringFile(input, new Uint8Array(await file.arrayBuffer()));
-    window.cheerpOSAddStringFile(config, new Uint8Array(settingsBytes));
-    const jarPath = '/app' + new URL('./PokeRandoZX.jar', import.meta.url).pathname;
+    markStage('Copying ROM: 0%');
+    setStatus('Copying ROM in 2 MB blocks (0%)…', 'busy');
+    let lastPercent = -1;
+    await writeBlobInChunks(file, input, (copied) => {
+      const pct = Math.floor(100 * copied / file.size);
+      if (pct !== lastPercent) {
+        lastPercent = pct;
+        markStage('Copying ROM: ' + pct + '%');
+        setStatus('Copying ROM in 2 MB blocks (' + pct + '%)…', 'busy');
+      }
+    });
+    await writeBlobInChunks(new Blob([settingsBytes]), config);
+    markStage('Randomizing ROM');
     setStatus('Randomizing ROM…', 'busy');
-    const exitCode = await window.cheerpjRunJar(jarPath, 'cli', '-s', config, '-i', input, '-o', output);
-    if (exitCode !== 0) throw new Error('Randomizer exited with code ' + exitCode + '. Check that your ROM is fully decrypted and settings are supported.');
+    const exitCode = await invokeRandomizer(['-s',config,'-i',input,'-o',output]);
+    if (exitCode !== 0) throw new Error('Randomizer exited with code ' + exitCode + '. Check your ROM and settings.');
+    await deleteJavaFile(input);
+    markStage('Preparing download');
     setStatus('Preparing download…', 'busy');
     const blob = await window.cjFileBlob(output);
     if (!blob || !blob.size) throw new Error('No output ROM was generated.');
@@ -142,15 +193,18 @@ randomizeBtn.addEventListener('click', async () => {
     downloadBtn.href = downloadUrl;
     downloadBtn.download = outName;
     downloadBtn.style.display = 'inline-flex';
+    clearStage();
     setStatus('Done! ' + outName + ' is ready to download.', 'ok');
   } catch (err) {
-    setStatus('Error: ' + (err?.message || String(err)), 'error');
+    let message = err?.message || String(err);
+    try { if (err?.getMessage) message = (await err.getMessage()) || message; } catch {}
+    clearStage();
+    setStatus('Error: ' + message, 'error');
     console.error(err);
   } finally {
-    if (typeof window.cheerpOSRemoveStringFile === 'function') {
-      try { window.cheerpOSRemoveStringFile(input); } catch {}
-      try { window.cheerpOSRemoveStringFile(config); } catch {}
-    }
+    await deleteJavaFile(input);
+    await deleteJavaFile(config);
+    await deleteJavaFile(output);
     randomizeBtn.disabled = !selectedRom;
     romInput.disabled = false;
   }
@@ -201,7 +255,9 @@ if ('serviceWorker' in navigator) {
 }
 
 // ── Initial state ─────────────────────────────────────────────────────────────
-setStatus('Choose a ROM file to begin.');
+let previousStage = null;
+try { previousStage = localStorage.getItem(STAGE_KEY); } catch {}
+setStatus(previousStage ? 'Previous run interrupted at: ' + previousStage + '. Choose the ROM to retry (v4 low-memory).' : 'Choose a ROM file to begin (v4 low-memory).', previousStage ? 'error' : '');
 if (seedInput) { seedInput.disabled = true; seedInput.placeholder = 'Random (CLI)'; seedInput.title = 'Custom seed is not supported by this CLI.'; }
 randomizeBtn.disabled = true;
 toggle('.custom-starters-row', false);
